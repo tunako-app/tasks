@@ -305,24 +305,9 @@ export class ProjectsService {
         [lid, id, l.name, l.color],
       );
     }
-    for (const t of spec.tasks ?? []) {
-      await this.tasks.insert(
-        tx,
-        {
-          title: t.title,
-          description: t.description,
-          priority: t.priority,
-          assigneeId: t.assigneeId,
-          dueOn: t.dueOn,
-          sectionId: t.sectionName ? (sectionIds.get(t.sectionName) as string) : null,
-          labelIds: (t.labels ?? []).map((n) => labelIds.get(n.toLowerCase()) as string),
-          checklist: t.checklist,
-        },
-        actor,
-        fx,
-        { project, reason: 'template' },
-      );
-    }
+    // The project is announced BEFORE its tasks: a consumer that builds something from the project (Notes makes the
+    // arrival checklist page of it) must know it when the task events that fill it arrive, in the order they were
+    // written. Announced after, every line was lost and the page stayed empty.
     if (spec.kind !== 'personal') {
       const urn = this.urns.project(id);
       await this.outbox.add(
@@ -354,6 +339,24 @@ export class ProjectsService {
           refs: [],
         },
         actor,
+      );
+    }
+    for (const t of spec.tasks ?? []) {
+      await this.tasks.insert(
+        tx,
+        {
+          title: t.title,
+          description: t.description,
+          priority: t.priority,
+          assigneeId: t.assigneeId,
+          dueOn: t.dueOn,
+          sectionId: t.sectionName ? (sectionIds.get(t.sectionName) as string) : null,
+          labelIds: (t.labels ?? []).map((n) => labelIds.get(n.toLowerCase()) as string),
+          checklist: t.checklist,
+        },
+        actor,
+        fx,
+        { project, reason: 'template' },
       );
     }
     return project;

@@ -141,6 +141,13 @@ describe('an arrival (people.employee.joined)', () => {
       purpose: 'arrival',
     });
     expect(created?.data.templateId).toBeTruthy();
+    // The project is announced before its tasks: Notes builds the arrival checklist page from `project.created`, and
+    // the lines of that page are the task events that follow it.
+    const all = (await t.outbox()).map((e) => e.type);
+    const projectAt = all.indexOf('app.tunako.tasks.project.created');
+    expect(projectAt).toBeGreaterThanOrEqual(0);
+    expect(all.slice(0, projectAt)).not.toContain('app.tunako.tasks.task.created');
+    expect(all.slice(projectAt)).toContain('app.tunako.tasks.task.created');
     const assigned = (await t.outbox('app.tunako.tasks.task.assigned')).filter(
       (e) => e.data.reason === 'template',
     );
