@@ -7,16 +7,41 @@
 
 **Tasks and projects.** Tunako Tasks is one of the sixteen apps of [Tunako](https://tunako-app.github.io/landing/), a suite of business apps with one account, one look, and links between the apps instead of copies, made by the team behind [Invoicerr](https://invoicerr.app).
 
-> [!NOTE]
-> Tunako Tasks is planned. There is no code to run yet, and nothing here is a promise of a date.
+## What works now
 
-## What it will do
+Every MVP row of the spec, against `openapi/tasks.yaml` and `openapi/todo.yaml` of the platform:
 
-- Lists and boards per team or project
-- Tasks created from a message, a mail or a note
-- Due dates in the Tunako Mail calendar
+- Projects (a board with sections), team lists and personal lists; roles owner, editor and reader for people and ID groups, checked through OpenFGA; "visible to all" or by invitation; archive (read only, purged after the admin's retention, 24 months by default), duplicate, delete.
+- Tasks: one assignee and any number of watchers, four logical statuses a project may rename, priority, due date and time, reminder, recurrence (the next occurrence is made when the task is completed), labels per project, two levels of sub-tasks, checklist, Drive attachments, links to objects of other apps, comments, activity.
+- `source` for the tasks other apps create (Chat, Mail, Notes, CRM, Invoicerr, People): `POST /api/tasks` or `/batch`, `externalKey` against double creation, the source checked through the owning app's card. "Mes tâches" has the Source filter and its counts.
+- The quick-add line ("Relancer Verdier demain @Karim #Chantier Verdier 2027"), one parser for the web, the phone and Chat's `/task`.
+- List, board (drag and drop, optional limit per column) and calendar views, saved views for oneself or a project, full-text search limited to what the caller may see.
+- Templates with relative due dates and roles resolved when applied (the manager, HR, IT). The "Arrivée" and "Départ" templates are applied when People announces an arrival or a departure; a departure hands the open tasks to the successor People names.
+- Comments in a Chat thread about the task when Chat is enabled, in an internal thread otherwise. A Drive folder and a Chat channel can be made with a project.
+- Accounts disabled in ID: their tasks leave their queue and are listed to the project owners, who reassign them. Admin settings, handovers by hand and a journal.
+- Events through the outbox as the contract lists, consumers idempotent, cards for `tasks:task` and `tasks:project`, `GET /api/todo` for Home.
+- The web app, in French, after the mockups: Mes tâches, projects, list, board and calendar views, the task panel, project settings, templates, administration.
 
-It is meant to replace: Planner, To Do.
+Not done (V2 or later in the spec): timeline, dependencies, daily mail summary, overdue reminders in the channel, external guests, Planner import, export, rules, project budget, invoicing a stage, AI. The erasure of a person's comments after a Home privacy request is not wired yet. The mobile screens are the same web app at a narrow width.
+
+## Run it locally
+
+You need the platform checkout next to this repository (`../platform`) with its services running:
+
+```sh
+cd ../platform && npm ci && npm run build && npm run stack:services && npm run seed
+cd ../tasks
+npm install --install-links
+npm run build
+npm start                      # http://localhost:5102 (needs Tunako ID on :5100 to sign in)
+npm test                       # integration tests against the running services
+```
+
+`npm run dev` is not provided: `npm run build` once, then restart. For the web alone, `npx vite --config web/vite.config.mts` proxies `/api` to :5102.
+
+## Environment variables
+
+Read by `@tunako/nest`: `TUNAKO_ORG`, `TUNAKO_APPS`, `HOST`, `PORT` (5102), `DATABASE_URL` (default `postgres://postgres@127.0.0.1:5132/tasks`), `NATS_URL`, `OPENFGA_URL`, `OPENFGA_STORE_NAME`, `OIDC_ISSUER`, `OIDC_JWKS_URL`, `WEB_DIR`, `APP_URL_<APP>`. Own to Tasks: `TASKS_TIMEZONE` (`Europe/Paris` by default: the organization's time zone, in which a due time and "today" are read), `TASKS_JOBS=off` to stop the one-minute job (reminders, retention purge, departures whose date came). Tests also read `PLATFORM_DIR` (where `stack/openfga/model.json` is).
 
 ## How it fits in the suite
 
@@ -53,4 +78,4 @@ The first box, ticked, steps out. Every Tunako app cuts the same rounded plane a
 
 ## Licence
 
-No licence has been chosen for this repository yet. The Tunako name and logos are not licensed for reuse.
+AGPL-3.0-only, see `LICENSE`. The Tunako name and logos are not licensed for reuse.
