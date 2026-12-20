@@ -43,6 +43,12 @@ npm test                       # integration tests against the running services
 
 Read by `@tunako/nest`: `TUNAKO_ORG`, `TUNAKO_APPS`, `HOST`, `PORT` (5102), `DATABASE_URL` (default `postgres://postgres@127.0.0.1:5132/tasks`), `NATS_URL`, `OPENFGA_URL`, `OPENFGA_STORE_NAME`, `OIDC_ISSUER`, `OIDC_JWKS_URL`, `WEB_DIR`, `APP_URL_<APP>`. Own to Tasks: `TASKS_TIMEZONE` (`Europe/Paris` by default: the organization's time zone, in which a due time and "today" are read), `TASKS_JOBS=off` to stop the one-minute job (reminders, retention purge, departures whose date came). Tests also read `PLATFORM_DIR` (where `stack/openfga/model.json` is).
 
+## Image
+
+Pushing a tag `v*` (for example `git tag v2026.12.1 && git push origin v2026.12.1`) runs `.github/workflows/release.yml`,
+which publishes `ghcr.io/tunako-app/tasks:<version>` and `:latest` for `linux/amd64` and `linux/arm64`, with a provenance
+attestation. The image listens on port 5102.
+
 ## How it fits in the suite
 
 - One account for every app, through [Tunako ID](https://github.com/tunako-app/id).
