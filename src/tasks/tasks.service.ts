@@ -446,7 +446,7 @@ export class TasksService {
          assignee_id, due_on, due_time, reminder, recurrence, source_app, source_urn, source_label, external_key, recurrence_of,
          completed_at, completed_by)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
-         CASE WHEN $7 = 'done' THEN now() END, CASE WHEN $7 = 'done' THEN $10 END) RETURNING *`,
+         CASE WHEN $7 = 'done' THEN $21::timestamptz END, CASE WHEN $7 = 'done' THEN $10 END) RETURNING *`,
       [
         id,
         project?.id ?? null,
@@ -468,6 +468,7 @@ export class TasksService {
         input.source?.label ?? null,
         input.externalKey ?? null,
         opts.recurrenceOf ?? null,
+        this.clock.now(),
       ],
     );
     const row = rows[0];
@@ -685,9 +686,11 @@ export class TasksService {
       f.task = rows[0];
       return null;
     }
+    // The completion time comes from the application clock, like "today": "done today" compares the two, and with
+    // the database clock here a frozen test clock only agreed with it on the very day it was frozen at.
     const { rows } = await tx.query<TaskRow>(
-      'UPDATE tasks SET status = $2, completed_at = now(), completed_by = $3, updated_at = now() WHERE id = $1 RETURNING *',
-      [t.id, status, actor],
+      'UPDATE tasks SET status = $2, completed_at = $4, completed_by = $3, updated_at = now() WHERE id = $1 RETURNING *',
+      [t.id, status, actor, this.clock.now()],
     );
     f.task = rows[0];
     const next = await this.nextOccurrence(tx, f, actor, fx);
