@@ -1,8 +1,21 @@
 /* Tunako Tasks: the look of the mockups, in the Récif tokens of @tunako/ui. */
+/* The frame is the window: the Tunako bar, the app header and the sidebar stay put, only the content scrolls
+   (a phone keeps the document scroll, its tab bar is fixed to the window). `dvh` is the visible height, which `vh`
+   is not on a browser whose toolbar comes and goes. */
 .ts-shell {
   min-height: 100%;
   height: auto;
   background: var(--background);
+}
+@media (min-width: 640px) {
+  .ts-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    /* An absolutely positioned child (a visually hidden label) with no positioned ancestor is placed against the
+       document, escapes this overflow and makes the document scroll again. */
+    position: relative;
+  }
 }
 .ts-appbar {
   display: flex;
@@ -13,6 +26,7 @@
   border-bottom: 1px solid var(--border);
   min-height: 56px;
   overflow-x: auto;
+  flex: none;
 }
 .ts-appbar__name {
   display: inline-flex;
@@ -107,6 +121,25 @@
 .ts-main {
   min-width: 0;
   padding: 28px 32px 64px;
+}
+@media (min-width: 640px) {
+  /* The row under the header takes what is left of the window; each column inside it owns its scroll. `min-height: 0`
+     lets a grid or flex item shrink below its content, which is what makes it scroll. */
+  .ts-layout {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .ts-side {
+    position: static;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .ts-main {
+    min-height: 0;
+    overflow: auto;
+  }
 }
 
 .ts-head {
@@ -455,11 +488,14 @@ kbd {
 /* tabs, filters, chips */
 .ts-tabs {
   display: flex;
+  /* More tabs than the window is wide: the row scrolls by itself, it does not widen the page. */
+  overflow-x: auto;
   gap: 4px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 16px;
 }
 .ts-tabs > * {
+  flex: none;
   font: inherit;
   font-weight: 500;
   background: none;
@@ -1228,8 +1264,9 @@ kbd {
 }
 
 @media (max-width: 900px) {
+  /* `minmax(0, 1fr)`, not `1fr`: the track may not grow to the width of a wide table or board. */
   .ts-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ts-side {
     display: none;
